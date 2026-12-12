@@ -823,7 +823,7 @@
         msg: "已导出 12.4 MB 到 /Users/you/Desktop/pier-" + args[0] + "-2026-09-29.log" };
       case "openConfig": return { ok: true, msg: "已加载 /Users/you/Desktop/pier.yaml" };
       case "useLocalConfig": return { ok: true, msg: "已切回本机数据" };
-      case "prune": return { ok: true, msg: "没有需要清理的记录" };
+      case "prune": return { ok: true, msg: "已清理 1 条失效记录：shop-web（演示模式）" };
       default: return { ok: true, msg: "" };
     }
   }
@@ -1884,12 +1884,19 @@
                 color: rtWarn ? token.colorWarning : token.colorTextTertiary }}>
               ${rtWarn ? e(IconAlert, { size: 11 }) : null}${rtText}</span>` : null}
           </div>
-          <div className="dc-row-sub" style=${sub}>
+          <div className=${"dc-row-sub" + (s.statusKey === "stale" ? " is-stale" : "")} style=${sub}>
             ${busy && !stopping ? html`<span className="dc-row-op" style=${{ color: token.colorPrimary }}>
               <span className="dc-spin"/>${s.op}</span>`
               : html`<span style=${{ color: toneColor(token, s.statusKey), fontWeight: 500 }}>${s.statusText}</span>`}
             ${bits.map(function (b, i) { return html`<span key=${i} className="dc-row-bit"
               title=${b.t} style=${b.warn ? { color: token.colorWarning } : null}>${b.t}</span>`; })}
+            ${"" /* 「记录待清理」这句话的下一句是指向哪里去清：说明位说了要收尾，
+                   就得在它旁边给一个收尾的动作。偏好设置里那一份照旧留着，
+                   这里只是别让这句话变成一个看得见、办不到的提示。 */}
+            ${s.statusKey === "stale" ? html`<span className="dc-row-bit dc-row-prune">
+              <${A.Button} type="link" className="dc-row-err-link"
+                onClick=${function () { act("prune", s); }}>清理记录<//>
+            <//>` : null}
           </div>
           <div className="dc-row-inline" style=${sub}>
             ${[port > 0 ? ":" + port : ""].concat(ids, usage ? [usage] : [])
@@ -4589,6 +4596,16 @@
         return;
       }
       if (kind === "dir") { call("reveal", svc.name); return; }
+      // 残留记录：进程已经没了，要收的是状态文件里那一条，与这一条服务怎么配置无关。
+      // 后端一次收掉全部失效记录，所以不按名字调——别的行同样失效的也就一并收了。
+      if (kind === "prune") {
+        try {
+          var pr = await call("prune");
+          flash("ok", pr.msg || "已清理");
+        } catch (ex) { flash("err", ex.message); }
+        refresh();
+        return;
+      }
       // 复制成 YAML：文字由后端按清单里的字段定义生成，这里只负责送进剪贴板。
       // 分两步是有意的——剪贴板只有宿主那条路（网页自己的剪贴板 API 在这个
       // 页面里会静默失败，见 window_darwin.go 的 pierCopyText）。

@@ -567,6 +567,13 @@ button.dc-group-title:focus-visible {
 .dc-row-bit:last-child { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dc-row-bit::before { content: "·"; margin: 0 6px; opacity: .6; }
 
+/* 残留记录那一声「清理记录」是这一行唯一的出路，不能被挤掉；
+   让排在它前面的说明去省略。 */
+.dc-row-sub.is-stale .dc-row-prune { flex: none; }
+.dc-row-sub.is-stale .dc-row-bit:nth-last-child(2) {
+  flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+
 .dc-row-err { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 
 /* 出事的原因与下一步。原文另起一行、弱化色：它是证据，不是结论，
